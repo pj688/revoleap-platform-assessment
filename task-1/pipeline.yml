@@ -1,0 +1,67 @@
+# Task 1 — CI/CD Pipeline (GitHub Actions pseudocode — UNTESTED)
+# Shows commit -> tests -> image build -> staging -> production,
+# including a failed health check and rollback to a known-good image.
+
+name: Placement Portal CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: placement-portal-api
+  ECS_CLUSTER: placement-prod
+  ECS_SERVICE: placement-api-svc
+  HEALTH_URL: https://api.placement.example/health
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run unit and integration tests (pseudocode)
+        run: |
+          echo "PSEUDOCODE: run pytest / npm test suite"
+
+      - name: Build and push immutable image tag (untested)
+        run: |
+          IMAGE_TAG="${GITHUB_SHA}"
+          echo "UNTESTED: docker build -t ${ECR_REPOSITORY}:${IMAGE_TAG} ."
+          echo "UNTESTED: docker push <aws_account_id>.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${IMAGE_TAG}"
+
+  deploy-staging:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to staging and run smoke tests (pseudocode, untested)
+        run: |
+          echo "PSEUDOCODE: update placement-staging service to ${GITHUB_SHA}"
+          echo "UNTESTED: verify staging /health returns 200"
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record last known-good production image digest (pseudocode)
+        run: |
+          echo "PSEUDOCODE: LAST_GOOD_DIGEST=$(aws ecs describe-services ...)"
+
+      - name: Roll out to production (untested)
+        run: |
+          echo "UNTESTED: update ${ECS_CLUSTER}/${ECS_SERVICE} to ${GITHUB_SHA}"
+
+      - name: Health check gate & rollback path (pseudocode, untested)
+        run: |
+          echo "PSEUDOCODE: poll ${HEALTH_URL} for 200 OK"
+          # If health check fails (rollback path):
+          #   1. Revert ECS task definition / service to LAST_GOOD_DIGEST
+          #   2. Re-verify /health returns 200 OK
+          #   3. Page on-call engineer with failure logs
+          echo "ROLLBACK PATH (UNTESTED): restore ${LAST_GOOD_DIGEST}"
